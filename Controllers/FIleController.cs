@@ -15,6 +15,7 @@ namespace DriveAPI.Controllers
         private IFileBS _fileBS;
         private IFileStorageBS _fileStorageBS;
         private IMapper _mapper;
+
         public FileController(IFileBS fileBS, IFileStorageBS fileStorageBS, IMapper mapper)
         {
             _fileBS = fileBS;
@@ -27,6 +28,7 @@ namespace DriveAPI.Controllers
         {
             return _fileBS.GetFile(id);
         }
+
         [HttpPost("[action]")]
         public List<Filew> GetFilesInfo(List<long> ids)
         {
@@ -49,10 +51,11 @@ namespace DriveAPI.Controllers
                 new
                 {
                     content = _fileStorageBS.GetFolderContent(folderPath),
-                    files = _fileBS.GetFilesByFolderPath(folderPath)
+                    files = _fileBS.GetFilesByFolderPath(folderPath),
                 }
             );
         }
+
         // [HttpGet("[action]")]
         // public ActionResult GetFolderContent()
         // {
@@ -69,12 +72,14 @@ namespace DriveAPI.Controllers
         [HttpPost("[action]")]
         public async Task<Filew> PostFile([FromForm] PFile completeFile)
         {
-            completeFile.folderPath = completeFile.folderPath.Replace("root", ""); ;
+            completeFile.folderPath = completeFile.folderPath.Replace("root", "");
+            ;
             completeFile.folderPath = completeFile.folderPath.Replace('/', '\\');
             await _fileStorageBS.SaveFile(completeFile.file, completeFile.folderPath);
             var file = _mapper.Map<Filew>(completeFile);
             return _fileBS.PostFile(file);
         }
+
         // [HttpPut("[action]")]
         // public Filew PutFile(long id, Filew file)
         // {
@@ -84,7 +89,8 @@ namespace DriveAPI.Controllers
         public long DeleteFile(long id)
         {
             var file = _fileBS.GetFile(id);
-            string filePath = Path.Combine(file.folderPath, file.name).Replace('/', '\\') + file.extension;
+            string filePath =
+                Path.Combine(file.folderPath, file.name).Replace('/', '\\') + file.extension;
             // Delete bytes
             var result = _fileStorageBS.DeleteFile(filePath);
             if (result)
@@ -93,6 +99,7 @@ namespace DriveAPI.Controllers
             else
                 return -1;
         }
+
         [HttpPost("[action]")]
         public bool CreateEmptyFolder(string folderPath)
         {

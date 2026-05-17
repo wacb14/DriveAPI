@@ -1,6 +1,6 @@
 namespace DriveAPI.ViewModels
 {
-    public class PFile 
+    public class PFile
     {
         public long id { get; set; }
         public string folderPath { get; set; }

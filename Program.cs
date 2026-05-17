@@ -1,17 +1,30 @@
-using AutoMapper;
 using DriveAPI.BussinesServices;
 using DriveAPI.DataServices;
 using DriveAPI.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 
+var contentRoot = Directory.GetCurrentDirectory();
+var wwwrootPath = Path.Combine(contentRoot, "wwwroot");
+Directory.CreateDirectory(wwwrootPath);
 var builder = WebApplication.CreateBuilder(args);
 var MyAllowSpecificOrigins = "_myAllowSpecificOrigins";
 
 // DB parameters
-var dbName = new ConfigurationBuilder().AddJsonFile("appsettings.Development.json").Build().GetSection("UserDB")["DBName"];
-var user = new ConfigurationBuilder().AddJsonFile("appsettings.Development.json").Build().GetSection("UserDB")["user"];
-var password = new ConfigurationBuilder().AddJsonFile("appsettings.Development.json").Build().GetSection("UserDB")["password"];
-var connectionString = "server=localhost; port=3306; database=" + dbName + "; user=" + user + "; password=" + password;
+var dbName = new ConfigurationBuilder()
+    .AddJsonFile("appsettings.Development.json")
+    .Build()
+    .GetSection("UserDB")["DBName"];
+var user = new ConfigurationBuilder()
+    .AddJsonFile("appsettings.Development.json")
+    .Build()
+    .GetSection("UserDB")["user"];
+var password = new ConfigurationBuilder()
+    .AddJsonFile("appsettings.Development.json")
+    .Build()
+    .GetSection("UserDB")["password"];
+var connectionString =
+    "server=localhost; port=3306; database=" + dbName + "; user=" + user + "; password=" + password;
 
 // Add services to the container.
 builder.Services.AddTransient<IFileDS, FileDS>();
@@ -23,37 +36,35 @@ builder.Services.AddHttpContextAccessor();
 // CORS
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy(name: MyAllowSpecificOrigins,
-                    policy =>
-                    {
-                        policy.AllowAnyOrigin()
-                        .AllowAnyHeader()
-                        .AllowAnyMethod();
-                    });
+    options.AddPolicy(
+        name: MyAllowSpecificOrigins,
+        policy =>
+        {
+            policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+        }
+    );
 });
 
 builder.Services.AddControllers();
 
-builder.Services.AddDbContext<GeneralContext>(
-            dbContextOptions => dbContextOptions
-                .UseMySQL(connectionString)
-                .EnableSensitiveDataLogging()
-                .EnableDetailedErrors()
-        );
+builder.Services.AddDbContext<GeneralContext>(dbContextOptions =>
+    dbContextOptions.UseMySQL(connectionString).EnableSensitiveDataLogging().EnableDetailedErrors()
+);
 
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+//-- Swagger
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo { Title = "PhysioBoard API", Version = "v1" });
 
-// Automapper
-var mapperConfig = new MapperConfiguration(
-                mc =>
-                {
-                    mc.AddProfile(new MappingProfile());
-                }
-            );
-IMapper mapper = mapperConfig.CreateMapper();
-builder.Services.AddSingleton(mapper);
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("bearer", document)] = [],
+    });
+});
+
+//-- AutoMapper
+builder.Services.AddAutoMapper(cfg => { }, typeof(MappingProfile));
 
 var app = builder.Build();
 

@@ -1,7 +1,9 @@
 using DriveAPI.Models;
 
-namespace DriveAPI.DataServices{
-    public interface IFileDS{
+namespace DriveAPI.DataServices
+{
+    public interface IFileDS
+    {
         public Filew GetFile(long id);
         public List<Filew> GetFilesByFolderPath(string folderPath);
         public Filew PostFile(Filew file);

@@ -1,7 +1,6 @@
-
 namespace DriveAPI.ViewModels
 {
-    public class CFile 
+    public class CFile
     {
         public long id { get; set; }
         public string name { get; set; }
