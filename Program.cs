@@ -1,41 +1,75 @@
+using AutoMapper;
+using DriveAPI.BussinesServices;
+using DriveAPI.DataServices;
+using DriveAPI.Models;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
+var MyAllowSpecificOrigins = "_myAllowSpecificOrigins";
+
+// DB parameters
+var dbName = new ConfigurationBuilder().AddJsonFile("appsettings.Development.json").Build().GetSection("UserDB")["DBName"];
+var user = new ConfigurationBuilder().AddJsonFile("appsettings.Development.json").Build().GetSection("UserDB")["user"];
+var password = new ConfigurationBuilder().AddJsonFile("appsettings.Development.json").Build().GetSection("UserDB")["password"];
+var connectionString = "server=localhost; port=3306; database=" + dbName + "; user=" + user + "; password=" + password;
 
 // Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddTransient<IFileDS, FileDS>();
+builder.Services.AddTransient<IFileBS, FileBS>();
+builder.Services.AddTransient<IFileStorageDS, FileStorageDS>();
+builder.Services.AddTransient<IFileStorageBS, FileStorageBS>();
+builder.Services.AddHttpContextAccessor();
+
+// CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(name: MyAllowSpecificOrigins,
+                    policy =>
+                    {
+                        policy.AllowAnyOrigin()
+                        .AllowAnyHeader()
+                        .AllowAnyMethod();
+                    });
+});
+
+builder.Services.AddControllers();
+
+builder.Services.AddDbContext<GeneralContext>(
+            dbContextOptions => dbContextOptions
+                .UseMySQL(connectionString)
+                .EnableSensitiveDataLogging()
+                .EnableDetailedErrors()
+        );
+
+// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+// Automapper
+var mapperConfig = new MapperConfiguration(
+                mc =>
+                {
+                    mc.AddProfile(new MappingProfile());
+                }
+            );
+IMapper mapper = mapperConfig.CreateMapper();
+builder.Services.AddSingleton(mapper);
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI();
 }
 
 app.UseHttpsRedirection();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+app.UseCors(MyAllowSpecificOrigins);
 
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+app.UseAuthorization();
+
+app.MapControllers();
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
